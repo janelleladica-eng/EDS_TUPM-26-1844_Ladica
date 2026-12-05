@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% block title %}Research Dashboard | REN-03{% endblock %}
+{% block content %}
+<div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+  <div>
+    <span class="topic-badge">{{ data.topic_id if data else 'REN-03' }}</span>
+    <h2 style="margin-top:0.4rem;">{{ data.topic_title if data else 'REN-03 Research Dashboard' }}</h2>
+    {% if data %}
+      <p style="color:var(--text-muted); font-size:0.9rem;">
+        <strong>Source:</strong> {{ data.dataset_source }} |
+        <strong>Subset:</strong> Inverter <code>{{ data.filter_log.inverter_id }}</code> ({{ data.filter_log.daytime_window }}) |
+        <strong>Window:</strong> {{ data.cleaning_log.date_range }}
+      </p>
+    {% endif %}
+  </div>
+  <form action="{{ url_for('run_analysis') }}" method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <button type="submit" class="btn-primary">↻ Run / Refresh Analysis</button>
+  </form>
+</div>
+
+{% if data %}
+  {% set ac = data.statistics.overall.AC_POWER %}
+  {% set irr = data.statistics.overall.IRRADIATION %}
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Cleaned Observations</div>
+      <div class="kpi-value">{{ data.cleaning_log.final_clean_rows }}</div>
+      <div class="kpi-sub">15-min intervals ({{ data.runtime_ms }} ms runtime)</div>
+    </div>
+    <div class="kpi-card gold">
+      <div class="kpi-label">Mean AC Power</div>
+      <div class="kpi-value">{{ ac.mean }} kW</div>
+      <div class="kpi-sub">Median: {{ ac.median }} kW | SD: {{ ac.std_dev }} kW</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Mean Irradiance</div>
+      <div class="kpi-value">{{ irr.mean }} kW/m²</div>
+      <div class="kpi-sub">Split Threshold: {{ data.cleaning_log.irradiance_threshold_kwm2 }} kW/m²</div>
+    </div>
+    <div class="kpi-card dark">
+      <div class="kpi-label">Pearson Correlation (r)</div>
+      <div class="kpi-value">{{ data.statistics.correlations.irradiation_vs_ac_power_r }}</div>
+      <div class="kpi-sub">Irradiance vs. AC Power Output</div>
+    </div>
+  </div>
+
+  <!-- Statistical Summary Table -->
+  <div class="card">
+    <h3>1. Descriptive, Distribution &amp; Outlier Statistics (NumPy Sample ddof=1)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Variable (Unit)</th>
+            <th>Count (n)</th>
+            <th>Mean</th>
+            <th>Median</th>
+            <th>Std Dev (s)</th>
+            <th>Variance (s²)</th>
+            <th>Skewness</th>
+            <th>IQR</th>
+            <th>Range</th>
+            <th>IQR Outliers</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for var_name, m in data.statistics.overall.items() %}
+          <tr>
+            <td><strong>{{ var_name }}</strong> ({{ m.unit }})</td>
+            <td>{{ m.count }}</td>
+            <td>{{ m.mean }}</td>
+            <td>{{ m.median }}</td>
+            <td>{{ m.std_dev }}</td>
+            <td>{{ m.variance }}</td>
+            <td>{{ m.skewness }}</td>
+            <td>{{ m.iqr }}</td>
+            <td>{{ m.range }}</td>
+            <td>{{ m.outlier_count }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p style="margin-top:0.85rem; font-size:0.92rem; color:var(--text-main);">
+      <strong>Engineering Interpretation:</strong> Daytime AC power exhibits strong positive linear coupling with solar
+      irradiance (<em>r</em> = {{ data.statistics.correlations.irradiation_vs_ac_power_r }}), while module temperature shows
+      a secondary positive association (<em>r</em> = {{ data.statistics.correlations.module_temp_vs_ac_power_r }}).
+      Differences between mean ({{ ac.mean }} kW) and median ({{ ac.median }} kW) reflect asymmetric irradiance dips caused
+      by intermittent cloud shading across the 34-day period.
+    </p>
+  </div>
+
+  <!-- Group Comparison Table -->
+  <div class="card">
+    <h3>2. Comparison Across Sky Regimes (Threshold = {{ data.cleaning_log.irradiance_threshold_kwm2 }} kW/m²)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Sky Regime Group</th>
+            <th>Sample Size (n)</th>
+            <th>Mean AC Power (kW)</th>
+            <th>Median AC Power (kW)</th>
+            <th>AC Std Dev (kW)</th>
+            <th>AC Variance (kW²)</th>
+            <th>Mean Irradiance (kW/m²)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for grp_name, gvars in data.statistics.groups.items() %}
+          <tr>
+            <td><strong>{{ grp_name }}</strong></td>
+            <td>{{ gvars.AC_POWER.count }}</td>
+            <td>{{ gvars.AC_POWER.mean }}</td>
+            <td>{{ gvars.AC_POWER.median }}</td>
+            <td>{{ gvars.AC_POWER.std_dev }}</td>
+            <td>{{ gvars.AC_POWER.variance }}</td>
+            <td>{{ gvars.IRRADIATION.mean }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p style="margin-top:0.85rem; font-size:0.92rem;">
+      <strong>Engineering Interpretation:</strong> Under the Cloud-Attenuated Regime, mean AC power drops substantially
+      compared to Clear-Sky conditions, demonstrating how reduced incident irradiance directly curtails inverter active power yield.
+    </p>
+  </div>
+
+  <!-- Three Static Graphs -->
+  <div class="card">
+    <h3>3. Static Engineering Visualizations (Protected Output Assets)</h3>
+    <div class="viz-grid">
+      <div class="viz-card">
+        <img src="{{ url_for('serve_static_output', filename='static_1_scatter_irradiance_power.png') }}" alt="Irradiance vs AC Power Scatter" />
+        <p style="font-size:0.88rem; margin-top:0.5rem;">
+          <strong>Fig. 1 (Irradiance–Power Coupling):</strong> Demonstrates tight linear scaling between solar irradiance (kW/m²) and AC power (kW) across both regimes.
+        </p>
+      </div>
+      <div class="viz-card">
+        <img src="{{ url_for('serve_static_output', filename='static_2_boxplot_regime_comparison.png') }}" alt="Regime Boxplot Comparison" />
+        <p style="font-size:0.88rem; margin-top:0.5rem;">
+          <strong>Fig. 2 (Regime Spread Comparison):</strong> Contrasts median output and interquartile spread between Clear-Sky and Cloud-Attenuated intervals.
+        </p>
+      </div>
+      <div class="viz-card">
+        <img src="{{ url_for('serve_static_output', filename='static_3_histogram_ac_distribution.png') }}" alt="AC Power Distribution Histogram" />
+        <p style="font-size:0.88rem; margin-top:0.5rem;">
+          <strong>Fig. 3 (Daytime Distribution):</strong> Shows frequency concentration and skewness across 15-minute daytime intervals relative to sample mean and median.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Two Interactive Plotly Data Animations -->
+  <div class="card">
+    <h3>4. Interactive Data Animations (Use Play / Pause Controls Below)</h3>
+    <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:1rem;">
+      Both animations step chronologically by <strong>Observation Date (YYYY-MM-DD)</strong> across the 34-day telemetry window.
+    </p>
+
+    <h4 style="margin-bottom:0.4rem;">Animation 1: Diurnal AC Power Profile Progression (06:00–18:00)</h4>
+    <iframe class="anim-frame" src="{{ url_for('serve_animation_output', filename='anim_1_diurnal_power_progression.html') }}" title="Diurnal AC Power Animation"></iframe>
+    <p style="font-size:0.88rem; margin:0.5rem 0 1.5rem;">
+      <strong>What This Reveals:</strong> Smooth bell-shaped curves indicate clear-sky days, whereas jagged mid-day notches reveal transient cloud-cover attenuation events.
+    </p>
+
+    <h4 style="margin-bottom:0.4rem;">Animation 2: Daily Irradiance vs. AC Power Operating Point Shifts</h4>
+    <iframe class="anim-frame" src="{{ url_for('serve_animation_output', filename='anim_2_operating_point_shift.html') }}" title="Operating Point Shift Animation"></iframe>
+    <p style="font-size:0.88rem; margin-top:0.5rem;">
+      <strong>What This Reveals:</strong> Tracks how 15-minute operating points migrate along the inverter conversion slope between Cloud-Attenuated (blue) and Clear-Sky (crimson) clusters each day.
+    </p>
+  </div>
+{% else %}
+  <div class="card">
+    <p>No analysis results loaded yet. Verify that both CSV files exist in <code>data/</code> and click <strong>Run / Refresh Analysis</strong>.</p>
+  </div>
+{% endif %}
+{% endblock %}

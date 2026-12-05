@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Dataset & Cleaning Explorer | REN-03{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>Dataset Preprocessing, Unique Filter &amp; Cleaning Audit</h2>
+  {% if data %}
+    <div class="kpi-grid" style="margin-top:1rem;">
+      <div class="kpi-card">
+        <div class="kpi-label">Raw Generation Rows</div>
+        <div class="kpi-value">{{ data.standardization_log.raw_gen_rows }}</div>
+        <div class="kpi-sub">All Plant 1 inverters</div>
+      </div>
+      <div class="kpi-card gold">
+        <div class="kpi-label">After Inverter Filter</div>
+        <div class="kpi-value">{{ data.filter_log.rows_after_inverter_filter }}</div>
+        <div class="kpi-sub">ID: {{ data.filter_log.inverter_id }}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Daytime Subset (06–18h)</div>
+        <div class="kpi-value">{{ data.filter_log.rows_after_daytime_filter }}</div>
+        <div class="kpi-sub">Active solar generation window</div>
+      </div>
+      <div class="kpi-card dark">
+        <div class="kpi-label">Final Cleaned Rows</div>
+        <div class="kpi-value">{{ data.cleaning_log.final_clean_rows }}</div>
+        <div class="kpi-sub">Duplicates: {{ data.cleaning_log.duplicates_removed }} | Missing: {{ data.cleaning_log.missing_rows_dropped }}</div>
+      </div>
+    </div>
+
+    <h3>Cleaning &amp; Outlier Summary</h3>
+    <ul style="margin:0.6rem 0 1.2rem 1.4rem;">
+      <li><strong>Unique Filter Rule:</strong> Isolated single inverter <code>{{ data.filter_log.inverter_id }}</code> and daytime operating hours (<code>{{ data.filter_log.daytime_window }}</code>).</li>
+      <li><strong>Duplicate &amp; Missing Handling:</strong> Removed {{ data.cleaning_log.duplicates_removed }} duplicate timestamps, dropped {{ data.cleaning_log.missing_rows_dropped }} incomplete records, and excluded {{ data.cleaning_log.invalid_negative_dropped }} negative readings.</li>
+      <li><strong>Outlier Rule (1.5 × IQR):</strong> Flagged {{ data.cleaning_log.ac_power_outliers_flagged }} AC power outliers; retained in dataset to preserve authentic physical irradiance transients.</li>
+      <li><strong>Group Split Criterion:</strong> Median daytime irradiance threshold = <strong>{{ data.cleaning_log.irradiance_threshold_kwm2 }} kW/m²</strong>.</li>
+    </ul>
+
+    <h3>Cleaned Dataset Preview (First 12 Rows)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Timestamp</th>
+            <th>Inverter</th>
+            <th>AC Power (kW)</th>
+            <th>DC Power (kW)</th>
+            <th>Irradiance (kW/m²)</th>
+            <th>Module Temp (°C)</th>
+            <th>Sky Regime</th>
+            <th>IQR Outlier</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in data.preview_rows %}
+          <tr>
+            <td>{{ row.DATE_TIME }}</td>
+            <td>{{ row.SOURCE_KEY }}</td>
+            <td>{{ "%.2f"|format(row.AC_POWER) }}</td>
+            <td>{{ "%.2f"|format(row.DC_POWER) }}</td>
+            <td>{{ "%.4f"|format(row.IRRADIATION) }}</td>
+            <td>{{ "%.2f"|format(row.MODULE_TEMPERATURE) }}</td>
+            <td>{{ row.SKY_REGIME }}</td>
+            <td>{{ "Yes" if row.IS_AC_OUTLIER else "No" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p>Dataset summary unavailable. Run the pipeline from the Dashboard first.</p>
+  {% endif %}
+</div>
+{% endblock %}

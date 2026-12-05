@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Methodology & Limitations | REN-03{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>Engineering Methodology &amp; System Architecture</h2>
+  <p style="margin-bottom:1rem;">
+    This application extends the Laboratory Activity 10 Flask authentication architecture into an eight-stage
+    engineering analytics pipeline for Topic <strong>REN-03 (Cloud Cover Interference)</strong>.
+  </p>
+
+  <h3>Eight-Stage Processing Pipeline</h3>
+  <ol style="margin:0.6rem 0 1.2rem 1.4rem;">
+    <li><strong>Load:</strong> Reads <code>Plant_1_Generation_Data.csv</code> and <code>Plant_1_Weather_Sensor_Data.csv</code> and verifies required telemetry columns.</li>
+    <li><strong>Standardize:</strong> Parses 15-minute timestamps into unified datetime objects, coerces numerical fields, and performs an inner timestamp join.</li>
+    <li><strong>Filter:</strong> Applies the unique filter isolating inverter <code>1BY6WEcLGh8j5v7</code> during active daytime hours (06:00–18:00).</li>
+    <li><strong>Clean:</strong> Removes duplicate timestamps, drops incomplete rows, excludes physically invalid negative readings, and flags 1.5×IQR outliers.</li>
+    <li><strong>Analyze:</strong> Computes sample statistics (<code>ddof=1</code>), adjusted Fisher-Pearson skewness, IQR spread, Pearson correlation (<em>r</em>), and group comparisons via NumPy.</li>
+    <li><strong>Visualize:</strong> Generates three static Matplotlib PNG figures and two interactive Plotly HTML animations.</li>
+    <li><strong>Present:</strong> Serves outputs through login-protected Flask views and access-controlled asset endpoints.</li>
+    <li><strong>Export:</strong> Writes cleaned CSVs, JSON/CSV summary tables, static plots, and self-contained HTML animations to <code>outputs/</code>.</li>
+  </ol>
+
+  <h3>Scope &amp; Engineering Limitations</h3>
+  <ul style="margin:0.6rem 0 0 1.4rem;">
+    <li><strong>Indirect Cloud Indicator:</strong> The public Kaggle Plant 1 dataset records incident solar irradiation (kW/m²) and temperatures rather than direct sky-camera cloud opacity (%). Consequently, cloud-attenuated intervals are operationally defined as daytime observations falling below the median daytime irradiance threshold.</li>
+    <li><strong>Observational Scope:</strong> Correlation metrics establish linear statistical association between irradiance and AC power within a single inverter subset and do not represent a causal thermodynamic model across different PV panel technologies.</li>
+  </ul>
+</div>
+{% endblock %}

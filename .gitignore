@@ -1,0 +1,20 @@
+# Virtual environment
+venv/
+.venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Local SQLite database & secrets (keep database empty in repo)
+instance/
+*.db
+*.sqlite3
+.env
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/

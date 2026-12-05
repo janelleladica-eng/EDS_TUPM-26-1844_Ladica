@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Signed Out | REN-03 Telemetry Portal{% endblock %}
+{% block content %}
+<div class="auth-stage">
+  <div class="solar-orb"></div>
+  <div class="cloud-drift"></div>
+
+  <div class="auth-card" style="text-align:center;">
+    <div class="logout-ring">✓</div>
+    <h2>Session Terminated Safely</h2>
+    <p class="auth-subtitle">
+      You have been signed out of the REN-03 Solar Telemetry Workspace. Protected research routes and outputs now require re-authentication.
+    </p>
+    <a href="{{ url_for('login') }}" class="btn-primary" style="width:100%;">Return to Sign In</a>
+    <p style="margin-top:0.9rem; font-size:0.88rem;">
+      <a href="{{ url_for('home') }}" style="color:var(--text-muted);">Back to Home Page</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

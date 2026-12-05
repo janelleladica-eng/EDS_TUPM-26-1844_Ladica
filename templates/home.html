@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Home | REN-03 Cloud Cover Interference{% endblock %}
+{% block content %}
+<section class="hero">
+  <span class="topic-badge" style="margin-bottom:0.8rem; display:inline-block;">PILLAR 4: RENEWABLE ENERGY SYSTEMS • TOPIC ID: REN-03</span>
+  <h1>Cloud Cover Interference &amp; Solar PV Telemetry Analytics</h1>
+  <p>
+    An automated Python &amp; Flask engineering analytics platform investigating how daytime solar irradiance drops
+    affect photovoltaic inverter AC power stability, distribution skewness, and power-to-irradiance correlation.
+  </p>
+  {% if current_user.is_authenticated %}
+    <a href="{{ url_for('dashboard') }}" class="btn-primary">Open Research Dashboard →</a>
+  {% else %}
+    <a href="{{ url_for('login') }}" class="btn-primary">Sign In to Research Workspace</a>
+    <a href="{{ url_for('register') }}" class="btn-secondary" style="margin-left:0.6rem;">Register Account</a>
+  {% endif %}
+</section>
+
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label">Assigned Topic ID</div>
+    <div class="kpi-value">REN-03</div>
+    <div class="kpi-sub">Cloud Cover Interference (Pillar 4)</div>
+  </div>
+  <div class="kpi-card gold">
+    <div class="kpi-label">Researcher</div>
+    <div class="kpi-value">Janelle Ladica</div>
+    <div class="kpi-sub">ID: TUPM-26-1844 • ECE Dept.</div>
+  </div>
+  <div class="kpi-card dark">
+    <div class="kpi-label">Pipeline Engine</div>
+    <div class="kpi-value">NumPy + Plotly</div>
+    <div class="kpi-sub">8-Stage Automated Telemetry Suite</div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Engineering Problem &amp; Application Purpose</h2>
+  <p>
+    Transient cloud cover induces rapid fluctuations in incident solar irradiance (kW/m²), causing sharp drops and
+    high variance in photovoltaic inverter AC power generation (kW). This application extends Laboratory Activity 10
+    with a modular statistical pipeline that isolates single-inverter daytime telemetry, quantifies variability across
+    Clear-Sky and Cloud-Attenuated regimes, and renders interactive visualizations inside a protected workspace.
+  </p>
+</div>
+{% endblock %}
